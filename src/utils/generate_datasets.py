@@ -60,28 +60,72 @@ def _validate_parity_dataframe(df: pd.DataFrame, n_bits: int, stressed: bool) ->
             raise ValueError("Unstressed parity features must contain only binary 0 or 1 values")
 
 
+def _validate_breast_cancer_dataframe(df: pd.DataFrame, expected_cols: list[str]) -> None:
+    """
+    Fail-fast gatekeeper for breast cancer dataset before CSV serialization.
+    Verifies row count, column names, finite values, and binary targets.
+    """
+    expected_rows = 569
+    if len(df) != expected_rows:
+        raise ValueError(f"Expected {expected_rows} rows for breast cancer dataset, got {len(df)}")
+
+    if list(df.columns) != expected_cols:
+        raise ValueError(f"Expected columns {expected_cols}, got {list(df.columns)}")
+
+    numeric_matrix = df.to_numpy(dtype=float)
+    if not np.isfinite(numeric_matrix).all():
+        raise ValueError("Breast cancer dataframe contains NaN or infinite values")
+
+    targets = df["target"].to_numpy()
+    if not np.isin(targets, [0, 1]).all():
+        raise ValueError(f"Target column must contain only 0 or 1, got unique values: {np.unique(targets)}")
+
 # -------------------------------------------------
 # 1. Breast cancer dataset
 # -------------------------------------------------
-def save_breast_cancer(noise_scale=0.1):
+def save_breast_cancer(noise_scale=0.1, seed=42):
     """
-    Save the breast cancer dataset.
-    Optionally adds Gaussian noise to features if noise_scale > 0.
+    Save the breast cancer dataset and validate it before writing.
+    Adds deterministic Gaussian noise to features if noise_scale > 0.
     """
+    if noise_scale is None or noise_scale < 0:
+        raise ValueError(f"noise_scale must be non-negative, got {noise_scale}")
+
     data = load_breast_cancer()
-    df = pd.DataFrame(data.data, columns=data.feature_names)
+    feature_cols = list(data.feature_names)
+    expected_cols = feature_cols + ["target"]
+
+    df = pd.DataFrame(data.data, columns=feature_cols)
     df["target"] = data.target
 
-    if noise_scale is not None and noise_scale > 0:
-        features = df.drop(columns=["target"]).astype(float)
-        noisy = features + noise_scale * np.random.randn(*features.shape)
-        df = pd.DataFrame(noisy, columns=data.feature_names)
+    if noise_scale > 0:
+        rng = np.random.default_rng(seed)
+        features = df[feature_cols].astype(float).to_numpy()
+        noisy_features = features + noise_scale * rng.standard_normal(size=features.shape)
+        df = pd.DataFrame(noisy_features, columns=feature_cols)
         df["target"] = data.target
 
-    filename = "breast_cancer.csv"
-    csv_path = os.path.join(DATA_DIR, filename)
+    _validate_breast_cancer_dataframe(df, expected_cols=expected_cols)
+
+    stem = "breast_cancer"
+    csv_path = os.path.join(DATA_DIR, f"{stem}.csv")
+    meta_path = os.path.join(DATA_DIR, f"{stem}.meta.json")
+
     df.to_csv(csv_path, index=False)
-    print(f"[generate_datasets] wrote {filename} to: {csv_path}")
+
+    metadata = {
+        "dataset": stem,
+        "rows": len(df),
+        "n_features": len(feature_cols),
+        "noise_scale": float(noise_scale),
+        "seed": int(seed) if noise_scale > 0 else None,
+        "target_values": [0, 1],
+        "source": "sklearn.datasets.load_breast_cancer",
+    }
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+
+    print(f"[generate_datasets] wrote {stem}.csv and {stem}.meta.json to: {DATA_DIR}")
 
 # -------------------------------------------------
 # 2. Parity dataset generator

@@ -1,0 +1,12 @@
+{
+  "dataset": "breast_cancer",
+  "rows": 569,
+  "n_features": 30,
+  "noise_scale": 0.1,
+  "seed": 42,
+  "target_values": [
+    0,
+    1
+  ],
+  "source": "sklearn.datasets.load_breast_cancer"
+}
