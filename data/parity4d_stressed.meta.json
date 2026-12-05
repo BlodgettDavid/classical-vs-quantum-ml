@@ -1,0 +1,10 @@
+{
+  "dataset": "parity4d_stressed",
+  "n_bits": 4,
+  "rows": 16,
+  "stressed": true,
+  "noise_scale": 0.1,
+  "seed": 42,
+  "target_rule": "sum(bits) % 2",
+  "bit_order": "itertools.product([0, 1], repeat=n_bits)"
+}

@@ -1,0 +1,10 @@
+{
+  "dataset": "parity6d",
+  "n_bits": 6,
+  "rows": 64,
+  "stressed": false,
+  "noise_scale": 0.0,
+  "seed": null,
+  "target_rule": "sum(bits) % 2",
+  "bit_order": "itertools.product([0, 1], repeat=n_bits)"
+}

@@ -8,6 +8,7 @@ import os
 import itertools
 import numpy as np
 import pandas as pd
+import json
 from sklearn.datasets import load_breast_cancer, load_wine
 from sklearn.feature_selection import SelectKBest, f_classif
 
@@ -17,6 +18,47 @@ from sklearn.feature_selection import SelectKBest, f_classif
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
+
+
+
+
+def _validate_parity_dataframe(df: pd.DataFrame, n_bits: int, stressed: bool) -> None:
+    """
+    Fail-fast gatekeeper for parity datasets before CSV serialization.
+    Verifies row count, column names, finite values, binary targets, and parity rule.
+    """
+    if n_bits < 1:
+        raise ValueError(f"n_bits must be >= 1, got {n_bits}")
+
+    expected_rows = 2 ** n_bits
+    expected_cols = [f"x{i+1}" for i in range(n_bits)] + ["target"]
+
+    if len(df) != expected_rows:
+        raise ValueError(f"Expected {expected_rows} rows for {n_bits}-bit parity, got {len(df)}")
+
+    if list(df.columns) != expected_cols:
+        raise ValueError(f"Expected columns {expected_cols}, got {list(df.columns)}")
+
+    numeric_matrix = df.to_numpy(dtype=float)
+    if not np.isfinite(numeric_matrix).all():
+        raise ValueError("Parity dataframe contains NaN or infinite values")
+
+    targets = df["target"].to_numpy()
+    if not np.isin(targets, [0, 1]).all():
+        raise ValueError(f"Target column must contain only 0 or 1, got unique values: {np.unique(targets)}")
+
+    expected_targets = np.array(
+        [sum(bits) % 2 for bits in itertools.product([0, 1], repeat=n_bits)],
+        dtype=int,
+    )
+    if not np.array_equal(targets.astype(int), expected_targets):
+        raise ValueError("Target column does not match bit-parity (sum(bits) % 2) row alignment")
+
+    if not stressed:
+        features = df.drop(columns=["target"]).to_numpy()
+        if not np.isin(features, [0, 1]).all():
+            raise ValueError("Unstressed parity features must contain only binary 0 or 1 values")
+
 
 # -------------------------------------------------
 # 1. Breast cancer dataset
@@ -44,30 +86,51 @@ def save_breast_cancer(noise_scale=0.1):
 # -------------------------------------------------
 # 2. Parity dataset generator
 # -------------------------------------------------
-def save_parity(n_bits, stressed=False, noise_scale=0.1):
+def save_parity(n_bits, stressed=False, noise_scale=0.1, seed=42):
     """
-    Generate an n-bit parity dataset.
-    Each row is a binary vector of length n_bits with target = sum(x) % 2.
-    If stressed=True, add Gaussian noise to features (scaled by noise_scale).
+    Generate an n-bit parity dataset and validate it before saving.
+    Each row follows itertools.product([0, 1], repeat=n_bits) with target = sum(x) % 2.
+    If stressed=True, adds deterministic Gaussian noise scaled by noise_scale.
     """
-    data = []
-    for bits in itertools.product([0, 1], repeat=n_bits):
-        x = list(bits)
-        y = sum(x) % 2
-        data.append(x + [y])
+    if noise_scale is None or noise_scale < 0:
+        raise ValueError(f"noise_scale must be non-negative, got {noise_scale}")
 
-    df = pd.DataFrame(data, columns=[f"x{i+1}" for i in range(n_bits)] + ["target"])
+    bit_tuples = list(itertools.product([0, 1], repeat=n_bits))
+    feature_cols = [f"x{i+1}" for i in range(n_bits)]
+    expected_targets = [sum(bits) % 2 for bits in bit_tuples]
+
+    rows = [list(bits) + [target] for bits, target in zip(bit_tuples, expected_targets)]
+    df = pd.DataFrame(rows, columns=feature_cols + ["target"])
 
     if stressed:
-        features = df.drop(columns=["target"]).astype(float)
-        noisy = features + noise_scale * np.random.randn(*features.shape)
-        df = pd.DataFrame(noisy, columns=[f"x{i+1}" for i in range(n_bits)])
-        df["target"] = [sum(bits) % 2 for bits in itertools.product([0, 1], repeat=n_bits)]
+        rng = np.random.default_rng(seed)
+        features = df[feature_cols].astype(float).to_numpy()
+        noisy_features = features + noise_scale * rng.standard_normal(size=features.shape)
+        df = pd.DataFrame(noisy_features, columns=feature_cols)
+        df["target"] = expected_targets
 
-    filename = f"parity{n_bits}d{'_stressed' if stressed else ''}.csv"
-    csv_path = os.path.join(DATA_DIR, filename)
+    _validate_parity_dataframe(df, n_bits=n_bits, stressed=stressed)
+
+    stem = f"parity{n_bits}d{'_stressed' if stressed else ''}"
+    csv_path = os.path.join(DATA_DIR, f"{stem}.csv")
+    meta_path = os.path.join(DATA_DIR, f"{stem}.meta.json")
+
     df.to_csv(csv_path, index=False)
-    print(f"[generate_datasets] wrote {filename} to: {csv_path}")
+
+    metadata = {
+        "dataset": stem,
+        "n_bits": n_bits,
+        "rows": len(df),
+        "stressed": bool(stressed),
+        "noise_scale": float(noise_scale) if stressed else 0.0,
+        "seed": int(seed) if stressed else None,
+        "target_rule": "sum(bits) % 2",
+        "bit_order": "itertools.product([0, 1], repeat=n_bits)",
+    }
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+
+    print(f"[generate_datasets] wrote {stem}.csv and {stem}.meta.json to: {DATA_DIR}")
 
 # -------------------------------------------------
 # 3. Wine (Top 6 Features) binary dataset generator
