@@ -80,6 +80,28 @@ def _validate_breast_cancer_dataframe(df: pd.DataFrame, expected_cols: list[str]
     if not np.isin(targets, [0, 1]).all():
         raise ValueError(f"Target column must contain only 0 or 1, got unique values: {np.unique(targets)}")
 
+
+def _validate_wine_top6_dataframe(df: pd.DataFrame, expected_cols: list[str]) -> None:
+    """
+    Fail-fast gatekeeper for wine_top6 dataset before CSV serialization.
+    Verifies row count, column names, finite values, and binary targets.
+    """
+    expected_rows = 130
+    if len(df) != expected_rows:
+        raise ValueError(f"Expected {expected_rows} rows for wine_top6 dataset, got {len(df)}")
+
+    if list(df.columns) != expected_cols:
+        raise ValueError(f"Expected columns {expected_cols}, got {list(df.columns)}")
+
+    numeric_matrix = df.to_numpy(dtype=float)
+    if not np.isfinite(numeric_matrix).all():
+        raise ValueError("wine_top6 dataframe contains NaN or infinite values")
+
+    targets = df["target"].to_numpy()
+    if not np.isin(targets, [0, 1]).all():
+        raise ValueError(f"Target column must contain only 0 or 1, got unique values: {np.unique(targets)}")
+
+
 # -------------------------------------------------
 # 1. Breast cancer dataset
 # -------------------------------------------------
@@ -182,7 +204,8 @@ def save_parity(n_bits, stressed=False, noise_scale=0.1, seed=42):
 def save_wine_top6():
     """
     Save a binary subset (classes 0 and 1) of the Wine dataset reduced
-    to the top 6 continuous features via ANOVA F-score (SelectKBest).
+    to the top 6 continuous features via ANOVA F-score (SelectKBest),
+    validated before writing CSV and sidecar metadata.
     Target shape: 130 samples x 6 features + 1 target column.
     """
     raw_data = load_wine(as_frame=True)
@@ -197,15 +220,33 @@ def save_wine_top6():
     selector = SelectKBest(score_func=f_classif, k=6)
     selector.fit(X, y)
     selected_cols = X.columns[selector.get_support()].tolist()
+    expected_cols = selected_cols + ["target"]
 
     # Build final dataframe matching project standards
     final_df = binary_df[selected_cols].copy()
     final_df["target"] = y.values
 
-    filename = "wine_top6.csv"
-    csv_path = os.path.join(DATA_DIR, filename)
+    _validate_wine_top6_dataframe(final_df, expected_cols=expected_cols)
+
+    stem = "wine_top6"
+    csv_path = os.path.join(DATA_DIR, f"{stem}.csv")
+    meta_path = os.path.join(DATA_DIR, f"{stem}.meta.json")
+
     final_df.to_csv(csv_path, index=False)
-    print(f"[generate_datasets] wrote {filename} to: {csv_path}")
+
+    metadata = {
+        "dataset": stem,
+        "rows": len(final_df),
+        "n_features": len(selected_cols),
+        "selected_features": selected_cols,
+        "feature_selection": "SelectKBest(score_func=f_classif, k=6)",
+        "target_values": [0, 1],
+        "source": "sklearn.datasets.load_wine",
+    }
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+
+    print(f"[generate_datasets] wrote {stem}.csv and {stem}.meta.json to: {DATA_DIR}")
 
 # -------------------------------------------------
 # Main execution
