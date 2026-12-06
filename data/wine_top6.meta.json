@@ -1,0 +1,19 @@
+{
+  "dataset": "wine_top6",
+  "rows": 130,
+  "n_features": 6,
+  "selected_features": [
+    "alcohol",
+    "alcalinity_of_ash",
+    "total_phenols",
+    "flavanoids",
+    "color_intensity",
+    "proline"
+  ],
+  "feature_selection": "SelectKBest(score_func=f_classif, k=6)",
+  "target_values": [
+    0,
+    1
+  ],
+  "source": "sklearn.datasets.load_wine"
+}
