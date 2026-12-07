@@ -1,0 +1,19 @@
+{
+  "dataset": "ad_hoc",
+  "n_features": 2,
+  "training_size_per_class": 20,
+  "test_size_per_class": 10,
+  "train_rows": 40,
+  "test_rows": 20,
+  "files": {
+    "train": "ad_hoc_train.csv",
+    "test": "ad_hoc_test.csv"
+  },
+  "gap": 0.3,
+  "seed": 42,
+  "target_values": [
+    0,
+    1
+  ],
+  "source": "qiskit_machine_learning.datasets.ad_hoc_data"
+}
