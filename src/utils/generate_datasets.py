@@ -11,6 +11,9 @@ import pandas as pd
 import json
 from sklearn.datasets import load_breast_cancer, load_wine
 from sklearn.feature_selection import SelectKBest, f_classif
+from qiskit_machine_learning.datasets import ad_hoc_data
+from qiskit_machine_learning.utils import algorithm_globals
+
 
 # -------------------------------------------------
 # Resolve absolute path to the data folder
@@ -18,8 +21,6 @@ from sklearn.feature_selection import SelectKBest, f_classif
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
-
-
 
 
 def _validate_parity_dataframe(df: pd.DataFrame, n_bits: int, stressed: bool) -> None:
@@ -100,6 +101,125 @@ def _validate_wine_top6_dataframe(df: pd.DataFrame, expected_cols: list[str]) ->
     targets = df["target"].to_numpy()
     if not np.isin(targets, [0, 1]).all():
         raise ValueError(f"Target column must contain only 0 or 1, got unique values: {np.unique(targets)}")
+
+
+def _validate_ad_hoc_dataframe(
+    df: pd.DataFrame,
+    n_features: int,
+    expected_rows: int,
+    split_name: str,
+) -> None:
+    """
+    Fail-fast gatekeeper for an ad_hoc split DataFrame before CSV serialization.
+    Verifies row count, column names, finite feature values, and binary targets.
+    """
+    expected_cols = [f"x{i+1}" for i in range(n_features)] + ["target"]
+
+    if len(df) != expected_rows:
+        raise ValueError(
+            f"Expected {expected_rows} rows for ad_hoc {split_name} split, got {len(df)}"
+        )
+
+    if list(df.columns) != expected_cols:
+        raise ValueError(
+            f"Expected columns {expected_cols} for ad_hoc {split_name} split, got {list(df.columns)}"
+        )
+
+    numeric_matrix = df[[f"x{i+1}" for i in range(n_features)]].to_numpy(dtype=float)
+    if not np.isfinite(numeric_matrix).all():
+        raise ValueError(f"ad_hoc {split_name} feature columns contain NaN or infinite values")
+
+    targets = df["target"].to_numpy()
+    if not np.isin(targets, [0, 1]).all():
+        raise ValueError(
+            f"Target column in ad_hoc {split_name} split must contain only 0 or 1, "
+            f"got unique values: {np.unique(targets)}"
+        )
+
+def _normalize_binary_labels(labels) -> np.ndarray:
+    """Normalize labels to integer 0/1 from either {0, 1} or {-1, 1} arrays."""
+    arr = np.asarray(labels)
+    unique_vals = set(np.unique(arr).tolist())
+    if unique_vals == {-1, 1} or unique_vals == {-1.0, 1.0}:
+        return ((arr + 1) // 2).astype(int)
+    return arr.astype(int)
+
+
+def save_ad_hoc(
+    n: int = 2,
+    training_size: int = 20,
+    test_size: int = 10,
+    gap: float = 0.3,
+    seed: int = 42,
+):
+    """
+    Generate and validate separate train and test CSVs for a synthetic
+    ZZFeatureMap-separable ad_hoc dataset, plus a sidecar metadata file.
+    """
+    if n < 2:
+        raise ValueError(f"n must be >= 2, got {n}")
+    if training_size < 1 or test_size < 1:
+        raise ValueError("training_size and test_size must both be >= 1")
+    if gap < 0:
+        raise ValueError(f"gap must be non-negative, got {gap}")
+
+    algorithm_globals.random_seed = int(seed)
+    train_features, train_labels, test_features, test_labels = ad_hoc_data(
+        training_size=training_size,
+        test_size=test_size,
+        n=n,
+        gap=gap,
+        one_hot=False,
+    )
+
+    feature_cols = [f"x{i+1}" for i in range(n)]
+    train_df = pd.DataFrame(train_features, columns=feature_cols)
+    train_df["target"] = _normalize_binary_labels(train_labels)
+
+    test_df = pd.DataFrame(test_features, columns=feature_cols)
+    test_df["target"] = _normalize_binary_labels(test_labels)
+
+    # ad_hoc_data returns balanced binary classes: training_size per class -> 2 * training_size rows
+    expected_train_rows = 2 * training_size
+    expected_test_rows = 2 * test_size
+
+    _validate_ad_hoc_dataframe(
+        train_df, n_features=n, expected_rows=expected_train_rows, split_name="train"
+    )
+    _validate_ad_hoc_dataframe(
+        test_df, n_features=n, expected_rows=expected_test_rows, split_name="test"
+    )
+
+    stem = "ad_hoc"
+    train_csv_path = os.path.join(DATA_DIR, f"{stem}_train.csv")
+    test_csv_path = os.path.join(DATA_DIR, f"{stem}_test.csv")
+    meta_path = os.path.join(DATA_DIR, f"{stem}.meta.json")
+
+    train_df.to_csv(train_csv_path, index=False)
+    test_df.to_csv(test_csv_path, index=False)
+
+    metadata = {
+        "dataset": stem,
+        "n_features": n,
+        "training_size_per_class": training_size,
+        "test_size_per_class": test_size,
+        "train_rows": len(train_df),
+        "test_rows": len(test_df),
+        "files": {
+            "train": f"{stem}_train.csv",
+            "test": f"{stem}_test.csv",
+        },
+        "gap": float(gap),
+        "seed": int(seed),
+        "target_values": [0, 1],
+        "source": "qiskit_machine_learning.datasets.ad_hoc_data",
+    }
+    with open(meta_path, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+
+    print(
+        f"[generate_datasets] wrote {stem}_train.csv, {stem}_test.csv, and {stem}.meta.json to: {DATA_DIR}"
+    )
 
 
 # -------------------------------------------------
@@ -248,6 +368,8 @@ def save_wine_top6():
 
     print(f"[generate_datasets] wrote {stem}.csv and {stem}.meta.json to: {DATA_DIR}")
 
+
+
 # -------------------------------------------------
 # Main execution
 # -------------------------------------------------
@@ -258,3 +380,4 @@ if __name__ == "__main__":
     save_parity(4, stressed=False)
     save_parity(6, stressed=False)
     save_wine_top6()  # 130 samples x 6 features (Tractable QSVM benchmark)
+    save_ad_hoc()  # defaults: n=2, training_size=20, test_size=10, gap=0.3, seed=42
