@@ -1,0 +1,36 @@
+# =============================================================================
+# QUANTUM SVM (QSVC): AD_HOC DATASET TEMPLATE
+# =============================================================================
+# Course: CS 402 Applied Math for Current Topics in Computer Science
+# Purpose: Quantum kernel evaluation on ZZFeatureMap-separable ad_hoc split files.
+# =============================================================================
+
+dataset_name: "ad_hoc"
+train_file: "ad_hoc_train.csv"
+test_file: "ad_hoc_test.csv"
+
+# -----------------------------------------------------------------------------
+# EXPERIMENT CONTROL DEFAULTS (Fixed for Reproducibility)
+# -----------------------------------------------------------------------------
+random_state: 42      # Deterministic seed for reproducible runs.
+scale_data: false     # FALSE for ad_hoc_data generated for ZZFeatureMap encoding.
+
+# -----------------------------------------------------------------------------
+# DIMENSIONALITY REDUCTION (PCA)
+# -----------------------------------------------------------------------------
+# Disabled ([0]) because 2 features map directly to 2 qubits.
+pca_components: [0]
+
+# -----------------------------------------------------------------------------
+# QUANTUM CIRCUIT & BACKEND CONFIGURATION
+# -----------------------------------------------------------------------------
+quantum_params:
+  backend: "CPU_Quantum_Simulator"  # Specifies local statevector CPU simulation backend.
+
+  feature_map: "ZZFeatureMap"       # Matches the synthetic ZZFeatureMap separation structure.
+
+  reps: 2                           # Circuit repetition depth.
+
+  entanglement: "full"              # Entanglement topology ("full", "linear", "circular").
+
+  num_qubits: 2                     # Matches n=2 features (x1, x2) in ad_hoc_train/test.csv.

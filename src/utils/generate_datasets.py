@@ -59,6 +59,13 @@ def _validate_parity_dataframe(df: pd.DataFrame, n_bits: int, stressed: bool) ->
         features = df.drop(columns=["target"]).to_numpy()
         if not np.isin(features, [0, 1]).all():
             raise ValueError("Unstressed parity features must contain only binary 0 or 1 values")
+        expected_features = np.array(
+            [list(bits) for bits in itertools.product([0, 1], repeat=n_bits)],
+            dtype=int,
+        )
+        if not np.array_equal(features.astype(int), expected_features):
+            raise ValueError("Unstressed parity feature rows do not match itertools.product bit order")
+
 
 
 def _validate_breast_cancer_dataframe(df: pd.DataFrame, expected_cols: list[str]) -> None:

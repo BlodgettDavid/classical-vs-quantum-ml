@@ -1,0 +1,34 @@
+# =============================================================================
+# CLASSICAL SVM: AD_HOC DATASET TEMPLATE
+# =============================================================================
+# Course: CS 402 Applied Math for Current Topics in Computer Science
+# Purpose: Baseline classical SVM evaluation on pre-split ZZFeatureMap ad_hoc data.
+# =============================================================================
+
+dataset_name: "ad_hoc"
+train_file: "ad_hoc_train.csv"
+test_file: "ad_hoc_test.csv"
+
+# -----------------------------------------------------------------------------
+# EXPERIMENT CONTROL DEFAULTS (Fixed for Reproducibility)
+# -----------------------------------------------------------------------------
+random_state: 42      # Retained for deterministic estimator behavior where applicable.
+scale_data: false     # FALSE by default for ad_hoc angles; toggle true if testing scaling.
+
+# -----------------------------------------------------------------------------
+# DIMENSIONALITY REDUCTION (PCA)
+# -----------------------------------------------------------------------------
+# Disabled ([0]) because ad_hoc already has 2 features (x1, x2).
+pca_components: [0]
+
+# -----------------------------------------------------------------------------
+# SVM HYPERPARAMETERS
+# -----------------------------------------------------------------------------
+svm_params:
+  kernel: "rbf"        # Baseline classical kernel compared against ZZFeatureMap QSVC.
+
+  C: 1.0               # Regularization parameter (must be > 0).
+
+  gamma: "scale"       # Kernel coefficient for 'rbf', 'poly', and 'sigmoid'.
+
+  degree: 3            # Degree of polynomial kernel function (dormant for RBF).

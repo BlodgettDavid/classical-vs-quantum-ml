@@ -1,0 +1,38 @@
+# =============================================================================
+# CLASSICAL SVM: WINE (TOP 6 FEATURES) DATASET TEMPLATE
+# =============================================================================
+# Course: CS 402 Applied Math for Current Topics in Computer Science
+# Purpose: Baseline classical SVM evaluation on binary Wine subset (6 features).
+# =============================================================================
+
+dataset_name: "wine_top6"
+
+# -----------------------------------------------------------------------------
+# EXPERIMENT CONTROL DEFAULTS (Fixed for Reproducibility)
+# -----------------------------------------------------------------------------
+split_ratio: 0.20     # Reserves 20% of data for test evaluation; keep fixed across benchmarks.
+random_state: 42      # Seeds the train/test split shuffling to guarantee deterministic subsets.
+scale_data: true      # TRUE for continuous Wine measurements: standardizes feature scales.
+
+# -----------------------------------------------------------------------------
+# DIMENSIONALITY REDUCTION (PCA)
+# -----------------------------------------------------------------------------
+# Start with [0] to evaluate all 6 ANOVA-selected features; test [2] or [3]
+# if comparing against a reduced-qubit QSVC baseline.
+pca_components: [0]
+
+# -----------------------------------------------------------------------------
+# SVM HYPERPARAMETERS
+# -----------------------------------------------------------------------------
+svm_params:
+  kernel: "rbf"        # Mathematical transformation function.
+                       # Options: "linear", "rbf", "poly", "sigmoid".
+
+  C: 1.0               # Regularization parameter (must be > 0).
+                       # Controls trade-off between training error and margin width.
+
+  gamma: "scale"       # Kernel coefficient for 'rbf', 'poly', and 'sigmoid'.
+                       # (Dormant when kernel is "linear").
+
+  degree: 3            # Degree of polynomial kernel function.
+                       # (Dormant when kernel is "linear", "rbf", or "sigmoid").
