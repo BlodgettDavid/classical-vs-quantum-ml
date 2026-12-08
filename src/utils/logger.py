@@ -30,9 +30,12 @@ def _get_dataset_group(dataset_name: str) -> str:
         return "parity"
     elif "breast" in dataset_str or "cancer" in dataset_str:
         return "breast_cancer"
+    elif "ad" in dataset_str or "hoc" in dataset_str:
+        return "ad_hoc_data"
+    elif "wine" in dataset_str or "top6" in dataset_str:
+        return "wine_top6"
     else:
         return "other"
-
 
 def log_results(metrics: dict, filename: str = "results/results.csv") -> str:
     """
