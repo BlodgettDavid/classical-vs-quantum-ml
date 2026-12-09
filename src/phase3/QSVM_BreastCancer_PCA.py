@@ -5,6 +5,7 @@ import os
 import sys
 import time
 import pandas as pd
+import numpy as np
 from datetime import datetime, timezone
 
 from sklearn.model_selection import train_test_split
@@ -12,11 +13,13 @@ from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from sklearn.decomposition import PCA
 from sklearn.svm import SVC
 
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit.circuit.library import ZZFeatureMap, PauliFeatureMap
-from qiskit_machine_learning.kernels import FidelityStatevectorKernel, FidelityQuantumKernel
 from qiskit_aer import AerSimulator
+from qiskit_aer.primitives import SamplerV2 as AerSamplerV2
+from qiskit_machine_learning.kernels import FidelityStatevectorKernel, FidelityQuantumKernel
+from qiskit_machine_learning.state_fidelities import ComputeUncompute
 
-import numpy as np
 
 ROOT_DIR = os.path.abspath(os.path.dirname(__file__))
 SRC_PATH = os.path.join(ROOT_DIR, "..", "..", "src")
@@ -62,7 +65,11 @@ def get_quantum_kernel(feature_map, backend_config):
         return FidelityStatevectorKernel(feature_map=feature_map)
     else:
         backend = AerSimulator()
-        return FidelityQuantumKernel(feature_map=feature_map, fidelity_shots=shots)
+        pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
+        sampler = AerSamplerV2.from_backend(backend, default_shots=int(shots))
+        fidelity = ComputeUncompute(sampler=sampler, pass_manager=pm)
+        return FidelityQuantumKernel(feature_map=feature_map, fidelity=fidelity)
+
 
 def evaluate_quantum_breast_cancer_experiment(n_components: int = None, C_val: float = None, stage_label: str = None, timestamp: str = None, output_dir: str = None) -> dict:
     cfg = load_config("quantum_svm.yaml", dataset_key="breast_cancer")
@@ -80,7 +87,7 @@ def evaluate_quantum_breast_cancer_experiment(n_components: int = None, C_val: f
     X = df.drop(columns=[target_col]).values
     y = df[target_col].values
 
-    split_ratio = cfg.get("split_ratio", 0.3)
+    split_ratio = cfg.get("split_ratio", 0.20)
     random_state = cfg.get("random_state", 42)
     scale_data = cfg.get("scale_data", True)
     

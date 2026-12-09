@@ -13,14 +13,22 @@ from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from sklearn.decomposition import PCA
 from sklearn.svm import SVC
 
+
+
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit.circuit.library import ZZFeatureMap, PauliFeatureMap
-from qiskit_machine_learning.kernels import FidelityStatevectorKernel, FidelityQuantumKernel
 from qiskit_aer import AerSimulator
+from qiskit_aer.primitives import SamplerV2 as AerSamplerV2
+from qiskit_machine_learning.kernels import FidelityStatevectorKernel, FidelityQuantumKernel
+from qiskit_machine_learning.state_fidelities import ComputeUncompute
+
 
 ROOT_DIR = os.path.abspath(os.path.dirname(__file__))
 SRC_PATH = os.path.abspath(os.path.join(ROOT_DIR, ".."))
-if SRC_PATH not in sys.path:
-    sys.path.insert(0, SRC_PATH)
+REPO_ROOT = os.path.abspath(os.path.join(ROOT_DIR, "..", ".."))
+for path in (REPO_ROOT, SRC_PATH):
+    if path not in sys.path:
+        sys.path.insert(0, path)
 
 from utils.config_loader import load_config
 from utils.data_loader import load_dataset_from_config
@@ -72,15 +80,16 @@ def build_feature_map(fm_name: str, num_qubits: int, reps: int = 2, entanglement
         )
     raise ValueError(f"Unsupported feature map: {fm_name}")
 
-
 def get_quantum_kernel(feature_map, quantum_params: dict):
     backend_name = str(quantum_params.get("backend", "CPU_Quantum_Simulator"))
     shots = quantum_params.get("shots", None)
     if shots is None:
         return FidelityStatevectorKernel(feature_map=feature_map)
     backend = AerSimulator()
-    return FidelityQuantumKernel(feature_map=feature_map, fidelity_shots=int(shots))
-
+    pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
+    sampler = AerSamplerV2.from_backend(backend, default_shots=int(shots))
+    fidelity = ComputeUncompute(sampler=sampler, pass_manager=pm)
+    return FidelityQuantumKernel(feature_map=feature_map, fidelity=fidelity)
 
 def evaluate_quantum_wine_top6(
     config_name: str = TEMPLATE_CONFIG_NAME,
