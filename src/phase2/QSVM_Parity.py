@@ -17,7 +17,11 @@ from sklearn.svm import SVC
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 
 from qiskit.circuit.library import ZZFeatureMap, PauliFeatureMap
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit_aer import AerSimulator
+from qiskit_aer.primitives import SamplerV2 as AerSamplerV2
 from qiskit_machine_learning.kernels import FidelityStatevectorKernel, FidelityQuantumKernel
+from qiskit_machine_learning.state_fidelities import ComputeUncompute
 
 # Setup repository paths
 ROOT_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -69,7 +73,11 @@ def get_quantum_kernel(feature_map, backend_config):
     if backend_type == "statevector" or shots is None:
         return FidelityStatevectorKernel(feature_map=feature_map)
     else:
-        return FidelityQuantumKernel(feature_map=feature_map, fidelity_shots=shots)
+        backend = AerSimulator()
+        pm = generate_preset_pass_manager(optimization_level=1, backend=backend)
+        sampler = AerSamplerV2.from_backend(backend, default_shots=int(shots))
+        fidelity = ComputeUncompute(sampler=sampler, pass_manager=pm)
+        return FidelityQuantumKernel(feature_map=feature_map, fidelity=fidelity)
 
 def evaluate_quantum_parity_experiment(C_val=None, gamma_val=None, stage_label=None, timestamp=None, output_dir=None):
     cfg = load_config("quantum_svm.yaml", "parity4d")
@@ -77,7 +85,7 @@ def evaluate_quantum_parity_experiment(C_val=None, gamma_val=None, stage_label=N
     dataset_base = cfg.get("dataset_name", "parity4d_stressed")
     split_ratio = cfg.get("split_ratio", 0.25)
     random_state = cfg.get("random_state", 42)
-    scale_data = cfg.get("scale_data", True)
+    scale_data = cfg.get("scale_data", False)
     
     # Dynamic PCA components configuration handling (supporting lists for sweeps vs single values for standalone)
     pca_list = cfg.get("pca_components", [0])

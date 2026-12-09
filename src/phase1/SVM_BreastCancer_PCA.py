@@ -44,16 +44,16 @@ def evaluate_breast_cancer_experiment(n_components: int = 2, C_val: float = None
     X = df.drop(columns=[target_col]).values
     y = df[target_col].values
 
-    split_ratio = cfg.get("split_ratio", 0.3)
+    split_ratio = cfg.get("split_ratio", 0.20)
     random_state = cfg.get("random_state", 42)
     scale_data = cfg.get("scale_data", True)
     
     svm_params = cfg.get("svm_params", cfg.get("model_params", {}))
-    kernel = svm_params.get("kernel", "rbf")
-    degree = svm_params.get("degree", 0)
+    kernel = svm_params.get("kernel", "linear")
+    degree = svm_params.get("degree", 3)
     
     # Fallbacks if arguments aren't provided by a harness/sweep
-    C_val = C_val if C_val is not None else svm_params.get("C", 10.0)
+    C_val = C_val if C_val is not None else svm_params.get("C", 1.0)
     gamma_val = gamma_val if gamma_val is not None else svm_params.get("gamma", "scale")
     
     viz_cfg = cfg.get("visualization", {})
