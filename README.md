@@ -59,6 +59,8 @@ This pipeline evaluates three primary regimes of quantum vs. classical performan
     │   ├── phase3/
     │   └── utils/
     └── tests/
+        ├── test_config_integration.py
+        └── test_csv_headers.py
 
 ## Environment Setup & Execution
 
@@ -120,7 +122,7 @@ Run multi-configuration grid searches across kernels, parameters, and feature ma
     python -m src.experiments.run_classical_parity_sweep
     python -m src.experiments.run_classical_breast_cancer_pca_sweep
     python -m src.experiments.run_quantum_parity_sweep
-    python -m src.experiments.run_quantun_breast_cancer_pca_sweep
+    python -m src.experiments.run_quantum_breast_cancer_pca_sweep
 
 ### 4. Cross-Sweep & Global Aggregation Reports
 Generate cross-experiment visualizations and high-level benchmarking figures across all completed runs:
@@ -130,11 +132,13 @@ Generate cross-experiment visualizations and high-level benchmarking figures acr
 
 ## Schema Guardrails & Validation
 
-To ensure configuration parsing and template interfaces function correctly, execute the integration test suite:
+Run the `pytest` suite from the repository root (`/app`) using `python -m pytest` so `src.*` imports resolve cleanly:
 
-    python test_config_integration.py
-    python test_templates.py
-    python -m tests.verify_csv_headers
+    python -m pytest -v
+
+The test suite currently covers:
+- `tests/test_config_integration.py`: Template loading and expected dataset, kernel, and feature-map configuration contracts.
+- `tests/test_csv_headers.py`: CSV output header alignment against `FIELDNAMES` in `src/utils/logger.py`.
 
 ## Key Learning Outcomes
 
