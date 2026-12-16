@@ -5,7 +5,14 @@ import sys, os, time
 import numpy as np
 import pandas as pd
 from sklearn.svm import SVC
-from sklearn.metrics.pairwise import rbf_kernel, polynomial_kernel
+
+from sklearn.metrics.pairwise import (
+    linear_kernel,
+    polynomial_kernel,
+    rbf_kernel,
+    sigmoid_kernel,
+)
+
 from sklearn.model_selection import train_test_split
 from datetime import datetime, timezone
 from itertools import product
@@ -24,16 +31,7 @@ from utils.classical_visualizer import (
 )
 from utils.classical_evaluator import evaluate_model
 from utils.config_loader import load_config
-
-def generate_parity_32_samples(num_bits=4):
-    """Generates a balanced 32-sample Parity dataset (2 complete cycles of 2^4 binary vectors)."""
-    base_X = np.array(list(product([0, 1], repeat=num_bits)))
-    base_y = np.sum(base_X, axis=1) % 2
-    X = np.vstack([base_X, base_X])
-    y = np.concatenate([base_y, base_y])
-    return X, y
-
-
+from src.utils.data_loader import load_dataset_by_key
 
 
 def evaluate_parity_experiment(C_val=None, gamma_val=None, stage_label=None, timestamp=None, output_dir=None):
@@ -41,19 +39,20 @@ def evaluate_parity_experiment(C_val=None, gamma_val=None, stage_label=None, tim
     Core execution pipeline. Can be called standalone or invoked iteratively by a harness.
     """
     # 1. Load parameters from unified config
-    cfg = load_config("classical_svm.yaml", dataset_key="parity4d")
-    dataset = cfg.get("dataset_name", "parity4d_stressed")
+    cfg = load_config("classical_svm_parity.yaml")
+    dataset = cfg["dataset_name"]
 
-    split_ratio = cfg.get("split_ratio", 0.25)
-    random_state = cfg.get("random_state", 42)
+    split_ratio = cfg["split_ratio"]
+    random_state = cfg["random_state"]
+    scale_data = cfg["scale_data"]
+    pca_components = cfg["pca_components"]
 
-    svm_params = cfg.get("svm_params", {})
-    kernel = svm_params.get("kernel", "rbf")
-    
-    # Fallback to config defaults if arguments aren't provided by a harness
-    C = C_val if C_val is not None else svm_params.get("C", 10.0)
-    gamma = gamma_val if gamma_val is not None else svm_params.get("gamma", "scale")
-    degree = svm_params.get("degree", 4)
+    svm_params = cfg["svm_params"]
+    kernel = svm_params["kernel"]
+    C = C_val if C_val is not None else svm_params["C"]
+    gamma = gamma_val if gamma_val is not None else svm_params["gamma"]
+    degree = svm_params["degree"]
+
 
     # Determine logging label suffix and artifact run identifier
     if stage_label:
@@ -64,16 +63,8 @@ def evaluate_parity_experiment(C_val=None, gamma_val=None, stage_label=None, tim
     model_name = f"SVM_Parity_{dataset}{label_suffix}"
 
     # 2. Load dataset
-    DATA_DIR = os.path.join(ROOT_DIR, "..", "..", "data")
-    data_path = os.path.join(DATA_DIR, f"{dataset}.csv")
-    
-    if os.path.exists(data_path):
-        df = pd.read_csv(data_path)
-        target_col = "target" if "target" in df.columns else df.columns[-1]
-        X = df.drop(columns=[target_col]).values
-        y = df[target_col].values
-    else:
-        X, y = generate_parity_32_samples(num_bits=4)
+    X, y = load_dataset_by_key(dataset)
+
 
     # 3. Train/test split
     X_train, X_test, y_train, y_test = train_test_split(
@@ -81,20 +72,38 @@ def evaluate_parity_experiment(C_val=None, gamma_val=None, stage_label=None, tim
     )
 
     # 4. Model Training & Evaluation
-    model = SVC(kernel=kernel, C=C, gamma=gamma, random_state=random_state)
-    metrics = evaluate_model(
-        model, X_train, y_train, X_test, y_test, label=model_name
+    svc_kwargs = {
+        "kernel": kernel,
+        "C": C,
+        "gamma": gamma,
+        "random_state": random_state,
+    }
+    if kernel == "poly":
+        svc_kwargs["degree"] = degree
+    model = SVC(**svc_kwargs)
+
+    print(f"[debug] X_train type={type(X_train).__name__}, X_test type={type(X_test).__name__}")
+    metrics, y_pred = evaluate_model(
+        model,
+        X_train,
+        y_train,
+        X_test,
+        y_test,
+        label=model_name,
+        return_predictions=True,
     )
+    print(f"[debug] X_train type={type(X_train).__name__}, X_test type={type(X_test).__name__}")
 
     # Enriched metadata
     metrics["dataset"] = dataset
     metrics["split_ratio"] = split_ratio
     metrics["random_state"] = random_state
+    metrics["scale_data"] = scale_data
+    metrics["pca_components"] = pca_components
     metrics["kernel"] = kernel
     metrics["C"] = C
     metrics["gamma"] = gamma
     metrics["degree"] = degree if kernel == "poly" else 0
-    metrics["pca_components"] = 0
     metrics["n_train_samples"] = len(X_train)
     metrics["n_test_samples"] = len(X_test)
     metrics["backend"] = "CPU_Classical"
@@ -149,16 +158,43 @@ def evaluate_parity_experiment(C_val=None, gamma_val=None, stage_label=None, tim
             filename=boundary_filename,
             do_pca=True,
             grid_steps=100,
+            output_dir=output_dir,
         )
-        # Move decision boundary plot from default plots directory to output_dir
-        default_plots_dir = os.path.join(ROOT_DIR, "..", "..", "plots", "runs")
-        default_boundary_path = os.path.join(default_plots_dir, boundary_filename)
-        target_boundary_path = os.path.join(output_dir, boundary_filename)
-        if os.path.exists(default_boundary_path):
-            os.replace(default_boundary_path, target_boundary_path)
 
-    gamma_val_calc = 1.0 / X_train.shape[1] if gamma == "scale" else gamma
-    gram_matrix = rbf_kernel(X_train, X_train, gamma=gamma_val_calc)
+    n_features = X_train.shape[1]
+    if gamma == "scale":
+        train_var = float(X_train.to_numpy().var())
+        if train_var == 0.0:
+            raise ValueError("Cannot compute gamma='scale' when X_train variance is zero.")
+        gamma_val_calc = 1.0 / (n_features * train_var)
+    elif gamma == "auto":
+        gamma_val_calc = 1.0 / n_features
+    elif isinstance(gamma, (int, float)) and not isinstance(gamma, bool):
+        gamma_val_calc = float(gamma)
+    else:
+        raise ValueError(f"Unsupported gamma value '{gamma}' for Gram matrix calculation.")
+
+    if kernel == "linear":
+        gram_matrix = linear_kernel(X_train, X_train)
+    elif kernel == "poly":
+        gram_matrix = polynomial_kernel(
+            X_train,
+            X_train,
+            degree=degree,
+            gamma=gamma_val_calc,
+            coef0=0,
+        )
+    elif kernel == "rbf":
+        gram_matrix = rbf_kernel(X_train, X_train, gamma=gamma_val_calc)
+    elif kernel == "sigmoid":
+        gram_matrix = sigmoid_kernel(
+            X_train,
+            X_train,
+            gamma=gamma_val_calc,
+            coef0=0,
+        )
+    else:
+        raise ValueError(f"Unsupported kernel '{kernel}' for Gram matrix calculation.")
 
     kernel_filename = f"svm_{dataset}{label_suffix}_{kernel}_kernel_{run_timestamp}.png"
     plot_kernel_matrix(
@@ -170,7 +206,7 @@ def evaluate_parity_experiment(C_val=None, gamma_val=None, stage_label=None, tim
         output_dir=output_dir
     )
 
-    y_pred = model.predict(X_test)
+    print(f"[debug] X_train type={type(X_train).__name__}, X_test type={type(X_test).__name__}")
     cm_filename = f"svm_{dataset}{label_suffix}_{kernel}_cm_{run_timestamp}.png"
     plot_confusion_matrix(
         y_test, 
@@ -181,6 +217,7 @@ def evaluate_parity_experiment(C_val=None, gamma_val=None, stage_label=None, tim
         filename=cm_filename,
         output_dir=output_dir
     )
+    print(f"[debug] X_train type={type(X_train).__name__}, X_test type={type(X_test).__name__}")
 
     metrics["plotting_runtime"] = round(time.perf_counter() - plot_start_time, 4)
     log_results(metrics)

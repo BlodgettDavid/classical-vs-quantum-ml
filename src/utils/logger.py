@@ -12,7 +12,7 @@ FIELDNAMES = [
     "feasibility", "memory_MB", "cpu_percent", "support_vectors",
     "TP", "FP", "TN", "FN",
     "kernel", "C", "gamma", "degree",
-    "split_ratio", "random_state", "pca_components",
+    "split_ratio", "random_state", "scale_data", "pca_components",
     "n_train_samples", "n_test_samples",
     "num_qubits", "circuit_depth", "feature_map", "reps", "entanglement",
     "timestamp"
