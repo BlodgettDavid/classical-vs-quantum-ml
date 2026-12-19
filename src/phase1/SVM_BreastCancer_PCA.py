@@ -29,86 +29,8 @@ from utils.classical_visualizer import (
     plot_kernel_matrix,
     plot_projected_decision_boundary,
 )
-from utils.config_loader import load_config
+from utils.config_loader import load_config, validate_classical_svm_config
 from utils.logger import log_results
-
-REQUIRED_TOP_KEYS = (
-    "dataset_name",
-    "split_ratio",
-    "random_state",
-    "scale_data",
-    "pca_components",
-    "svm_params",
-)
-
-REQUIRED_SVM_PARAM_KEYS = (
-    "kernel",
-    "C",
-    "gamma",
-    "degree",
-)
-
-
-def _validate_and_unpack_config(cfg: dict) -> dict:
-    if not isinstance(cfg, dict):
-        raise ValueError("Loaded configuration must be a mapping/dictionary.")
-
-    missing_top = [k for k in REQUIRED_TOP_KEYS if k not in cfg]
-    if missing_top:
-        raise KeyError(f"Missing required top-level config keys: {missing_top}")
-
-    dataset = cfg["dataset_name"]
-    if not isinstance(dataset, str) or not dataset.strip():
-        raise ValueError("Config 'dataset_name' must be a non-empty string.")
-
-    split_ratio = cfg["split_ratio"]
-    if isinstance(split_ratio, bool) or not isinstance(split_ratio, (int, float)) or not (0.0 < split_ratio < 1.0):
-        raise ValueError("Config 'split_ratio' must be a number strictly between 0 and 1.")
-
-    random_state = cfg["random_state"]
-    if isinstance(random_state, bool) or not isinstance(random_state, int):
-        raise ValueError("Config 'random_state' must be an integer.")
-
-    scale_data = cfg["scale_data"]
-    if not isinstance(scale_data, bool):
-        raise ValueError("Config 'scale_data' must be a boolean.")
-
-    pca_components = cfg["pca_components"]
-    if not isinstance(pca_components, list) or len(pca_components) == 0:
-        raise ValueError("Config 'pca_components' must be a non-empty list.")
-
-    svm_params = cfg["svm_params"]
-    if not isinstance(svm_params, dict):
-        raise ValueError("Config 'svm_params' must be a dictionary.")
-
-    missing_svm = [k for k in REQUIRED_SVM_PARAM_KEYS if k not in svm_params]
-    if missing_svm:
-        raise KeyError(f"Missing required 'svm_params' keys: {missing_svm}")
-
-    c_default = svm_params["C"]
-    if isinstance(c_default, bool) or not isinstance(c_default, (int, float)) or c_default <= 0:
-        raise ValueError("Config 'svm_params.C' must be a positive number.")
-
-    degree = svm_params["degree"]
-    if isinstance(degree, bool) or not isinstance(degree, int) or degree < 1:
-        raise ValueError("Config 'svm_params.degree' must be a positive integer.")
-
-    kernel = svm_params["kernel"]
-    if not isinstance(kernel, str) or not kernel.strip():
-        raise ValueError("Config 'svm_params.kernel' must be a non-empty string.")
-
-    return {
-        "dataset_name": dataset,
-        "split_ratio": float(split_ratio),
-        "random_state": random_state,
-        "scale_data": scale_data,
-        "pca_components": pca_components,
-        "svm_params": svm_params,
-        "kernel": kernel,
-        "C": float(c_default),
-        "gamma": svm_params["gamma"],
-        "degree": degree,
-    }
 
 
 def evaluate_breast_cancer_experiment(
@@ -121,7 +43,7 @@ def evaluate_breast_cancer_experiment(
 ) -> dict:
     # 1. Load and validate configuration from classical_svm_breastcancer.yaml
     raw_cfg = load_config("classical_svm_breastcancer.yaml")
-    parsed_cfg = _validate_and_unpack_config(raw_cfg)
+    parsed_cfg = validate_classical_svm_config(raw_cfg)
 
     dataset = parsed_cfg["dataset_name"]
     data_dir = os.path.join(ROOT_DIR, "..", "..", "data")
@@ -328,7 +250,7 @@ def evaluate_breast_cancer_experiment(
 if __name__ == "__main__":
     print("\n--- Running Classical SVM Breast Cancer PCA Standalone ---")
     raw_cfg = load_config("classical_svm_breastcancer.yaml")
-    parsed_cfg = _validate_and_unpack_config(raw_cfg)
+    parsed_cfg = validate_classical_svm_config(raw_cfg)
     pca_list = parsed_cfg["pca_components"]
     default_pca = pca_list[0]
     evaluate_breast_cancer_experiment(n_components=default_pca)
