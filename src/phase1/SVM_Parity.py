@@ -28,12 +28,7 @@ from utils.classical_visualizer import (
     plot_kernel_matrix,
     plot_projected_decision_boundary,
 )
-from utils.config_loader import (
-    CLASSICAL_SVM_REQUIRED_SVM_KEYS,
-    CLASSICAL_SVM_REQUIRED_TOP_KEYS,
-    load_config,
-    validate_required_keys,
-)
+from utils.config_loader import load_config, validate_classical_svm_config
 from utils.logger import log_results
 
 
@@ -48,26 +43,19 @@ def evaluate_parity_experiment(
     Core execution pipeline. Can be called standalone or invoked iteratively by a harness.
     """
     # 1. Load and validate configuration from classical_svm_parity.yaml
-    raw_cfg = load_config(
-        "classical_svm_parity.yaml",
-        required_keys=CLASSICAL_SVM_REQUIRED_TOP_KEYS,
-    )
-    dataset = raw_cfg["dataset_name"]
+    raw_cfg = load_config("classical_svm_parity.yaml")
+    parsed_cfg = validate_classical_svm_config(raw_cfg)
 
-    split_ratio = raw_cfg["split_ratio"]
-    random_state = raw_cfg["random_state"]
-    scale_data = raw_cfg["scale_data"]
-    pca_components = raw_cfg["pca_components"]
+    dataset = parsed_cfg["dataset_name"]
+    split_ratio = parsed_cfg["split_ratio"]
+    random_state = parsed_cfg["random_state"]
+    scale_data = parsed_cfg["scale_data"]
+    pca_components = parsed_cfg["pca_components"]
 
-    svm_params = validate_required_keys(
-        raw_cfg["svm_params"],
-        CLASSICAL_SVM_REQUIRED_SVM_KEYS,
-        section_name="classical_svm_parity.yaml:svm_params",
-    )
-    kernel = svm_params["kernel"]
-    C = float(C_val if C_val is not None else svm_params["C"])
-    gamma = gamma_val if gamma_val is not None else svm_params["gamma"]
-    degree = svm_params["degree"]
+    kernel = parsed_cfg["kernel"]
+    C = float(C_val if C_val is not None else parsed_cfg["C"])
+    gamma = gamma_val if gamma_val is not None else parsed_cfg["gamma"]
+    degree = parsed_cfg["degree"]
 
     viz_cfg = raw_cfg.get("visualization") if isinstance(raw_cfg.get("visualization"), dict) else {}
     grid_steps = viz_cfg.get("grid_steps", 100)
@@ -117,7 +105,6 @@ def evaluate_parity_experiment(
 
     plot_start_time = time.perf_counter()
 
-    
     boundary_filename = f"svm_{dataset}{label_suffix}_{kernel}_boundary_{run_timestamp}.png"
     plot_projected_decision_boundary(
         model,
