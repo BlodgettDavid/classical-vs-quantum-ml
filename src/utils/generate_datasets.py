@@ -232,7 +232,8 @@ def save_ad_hoc(
 # -------------------------------------------------
 # 1. Breast cancer dataset
 # -------------------------------------------------
-def save_breast_cancer(noise_scale=0.1, seed=42):
+
+def save_breast_cancer(noise_scale=0.0, seed=42):
     """
     Save the breast cancer dataset and validate it before writing.
     Adds deterministic Gaussian noise to features if noise_scale > 0.
@@ -381,7 +382,7 @@ def save_wine_top6():
 # Main execution
 # -------------------------------------------------
 if __name__ == "__main__":
-    save_breast_cancer()  # default noise_scale=0.1
+    save_breast_cancer(noise_scale=0.0)
     save_parity(4, stressed=True)   # default noise_scale=0.1
     save_parity(6, stressed=True)
     save_parity(4, stressed=False)

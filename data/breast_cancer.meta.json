@@ -2,8 +2,8 @@
   "dataset": "breast_cancer",
   "rows": 569,
   "n_features": 30,
-  "noise_scale": 0.1,
-  "seed": 42,
+  "noise_scale": 0.0,
+  "seed": null,
   "target_values": [
     0,
     1

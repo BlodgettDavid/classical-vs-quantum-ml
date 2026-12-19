@@ -12,13 +12,15 @@ dataset_name: "parity4d_stressed"
 # -----------------------------------------------------------------------------
 split_ratio: 0.25     # Reserves 25% of data for test evaluation; keep fixed across benchmarks.
 random_state: 42      # Seeds the train/test split shuffling to guarantee deterministic subsets.
-scale_data: false     # FALSE for parity: preserves exact discrete corners of the 4D hypercube.
+scale_data: false     # DO NOT EDIT for parity: keep false to preserve discrete hypercube corners
+                      # and maintain a consistent baseline for classical vs. quantum comparisons.
 
 # -----------------------------------------------------------------------------
 # DIMENSIONALITY REDUCTION (PCA)
 # -----------------------------------------------------------------------------
-# Parity lives on the discrete corners of a 4D hypercube. PCA is disabled ([0]) 
-# to prevent continuous projections from scrambling these critical binary relationships.
+# DO NOT EDIT for parity: leave as [0] (disabled). Parity lives on discrete
+# corners of a 4D hypercube, and continuous projections scramble these binary
+# relationships while distorting classical vs. quantum baseline comparisons.
 pca_components: [0]
 
 # -----------------------------------------------------------------------------
@@ -26,7 +28,7 @@ pca_components: [0]
 # -----------------------------------------------------------------------------
 svm_params:
   kernel: "rbf"        # Mathematical transformation function. 
-                       # Options: "linear", "rbf", "poly", "sigmoid".
+                       # Options: "linear", "poly", "rbf", "sigmoid".
 
   C: 10.0              # Regularization parameter (must be > 0). 
                        # Controls the trade-off between training error and margin maximization.

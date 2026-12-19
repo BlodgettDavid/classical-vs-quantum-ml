@@ -1,12 +1,21 @@
 # tests/test_csv_headers.py
 import csv
 from pathlib import Path
-
 import pytest
 
 from src.utils.logger import FIELDNAMES
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SWEEP_FIELDNAMES = [
+    "timestamp",
+    "model",
+    "stage",
+    "C",
+    "gamma",
+    "train_accuracy",
+    "accuracy",
+    "generalization_gap",
+]
 
 
 def test_csv_headers():
@@ -28,11 +37,14 @@ def test_csv_headers():
             except StopIteration:
                 pytest.fail(f"{filepath.name}: CSV file is empty.")
 
-        missing = [col for col in FIELDNAMES if col not in header]
-        extra = [col for col in header if col not in FIELDNAMES]
+        expected = (
+            SWEEP_FIELDNAMES if filepath.stem.endswith("_sweeps") else FIELDNAMES
+        )
+        missing = [col for col in expected if col not in header]
+        extra = [col for col in header if col not in expected]
 
-        assert header == FIELDNAMES, (
+        assert header == expected, (
             f"{filepath.name}: header mismatch "
-            f"(expected {FIELDNAMES}, got {header}; "
+            f"(expected {expected}, got {header}; "
             f"missing={missing}, extra={extra})"
         )

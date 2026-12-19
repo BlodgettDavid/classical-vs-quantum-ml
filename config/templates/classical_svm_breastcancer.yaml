@@ -34,5 +34,5 @@ svm_params:
   gamma: "scale"       # Kernel coefficient for 'rbf', 'poly', and 'sigmoid'.
                        # (Dormant when kernel is "linear").
 
-  degree: 3            # Degree of polynomial kernel function.
-                       # (Dormant when kernel is "linear").
+  degree: 3            # Degree of the polynomial kernel function. 
+                       # Active ONLY when kernel is "poly" (dormant for RBF, linear, and sigmoid).                     

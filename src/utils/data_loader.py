@@ -1,3 +1,4 @@
+# src/utils/data_loader.py
 import os
 from typing import Dict, Tuple, Union
 import pandas as pd
@@ -53,8 +54,8 @@ def load_split_dataset(
     test_file: str | None = None,
 ) -> Tuple[pd.DataFrame, pd.Series, pd.DataFrame, pd.Series]:
     """
-    Loads pre-split train and test CSVs (such as ad_hoc_train.csv and ad_hoc_test.csv)
-    and returns (X_train, y_train, X_test, y_test) with matching feature columns.
+    Loads pre-split train and test CSVs and returns (X_train, y_train, X_test, y_test)
+    with matching feature columns.
     """
     train_name = train_file or f"{dataset_key}_train.csv"
     test_name = test_file or f"{dataset_key}_test.csv"
@@ -78,16 +79,20 @@ def load_split_dataset(
 
 
 def load_dataset_from_config(
-    config_name: str = "classical_svm.yaml",
+    config_name: str,
 ) -> Tuple[Union[pd.DataFrame, Dict[str, pd.DataFrame]], dict]:
     """
     Loads dataset data specified in the targeted config file.
     Returns (train/test dict for split configs or DataFrame for unsplit configs, config dict).
     """
     cfg = load_config(config_name)
-    ds_key = cfg.get("dataset_name") or cfg.get("dataset") or "breast_cancer"
+    ds_key = cfg.get("dataset_name") or cfg.get("dataset")
+    if not ds_key:
+        raise ValueError(
+            f"No 'dataset_name' or 'dataset' specified in configuration '{config_name}'."
+        )
 
-    if cfg.get("train_file") or cfg.get("test_file") or ds_key == "ad_hoc":
+    if cfg.get("train_file") or cfg.get("test_file"):
         X_train, y_train, X_test, y_test = load_split_dataset(
             ds_key,
             train_file=cfg.get("train_file"),

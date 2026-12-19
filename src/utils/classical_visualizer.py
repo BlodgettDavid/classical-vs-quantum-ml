@@ -8,6 +8,8 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import confusion_matrix
 import seaborn as sns
 
+import pandas as pd
+
 def _repo_root_from_utils() -> str:
     return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -28,7 +30,9 @@ def plot_kernel_matrix(
     save: bool = True,
     show: bool = True,
     filename: str = None,
-    output_dir: str = None
+    output_dir: str = None,
+    vmin: float = None,
+    vmax: float = None,
 ) -> str:
     """
     Plots and exports an NxN heatmap representation of a classical kernel Gram matrix.
@@ -40,19 +44,28 @@ def plot_kernel_matrix(
         root = _repo_root_from_utils()
         plots_dir = os.path.join(root, "plots", "runs")
 
+    km_arr = np.asarray(kernel_matrix)
+    effective_vmin = (
+        vmin if vmin is not None else min(0.0, float(np.min(km_arr)))
+    )
+    effective_vmax = (
+        vmax if vmax is not None else max(1.0, float(np.max(km_arr)))
+    )
+
     fig, ax = plt.subplots(figsize=(6, 5))
     sns.heatmap(
-        kernel_matrix, 
-        cmap="viridis", 
-        cbar=True, 
-        ax=ax, 
-        vmin=0.0, 
-        vmax=1.0
+        km_arr,
+        cmap="viridis",
+        cbar=True,
+        ax=ax,
+        vmin=effective_vmin,
+        vmax=effective_vmax,
     )
     ax.set_title(title)
     ax.set_xlabel("Sample Index")
     ax.set_ylabel("Sample Index")
     fig.tight_layout()
+
 
     saved_path = ""
     if save:
@@ -68,6 +81,7 @@ def plot_kernel_matrix(
     plt.close(fig)
 
     return saved_path
+
 
 def plot_confusion_matrix(
     y_true, 
@@ -121,9 +135,11 @@ def plot_projected_decision_boundary(
     show: bool = True,
     filename: str = None,
     do_pca: bool = True,
-    grid_steps: int = 100
+    grid_steps: int = 100,
+    output_dir: str = None,
 ) -> tuple[str, float]:    
-    
+
+
     """
     Visualizes the decision boundary of a trained classical model and tracks grid evaluation latency.
     """
@@ -157,11 +173,17 @@ def plot_projected_decision_boundary(
 
     # 3. Predict using the actual trained model instance
     grid_original = pca.inverse_transform(grid_2d)
+
+    grid_input = (
+        pd.DataFrame(grid_original, columns=X.columns)
+        if hasattr(X, "columns")
+        else grid_original
+    )
     
     if hasattr(model, "decision_function"):
-        Z = model.decision_function(grid_original).reshape(xx.shape)
+        Z = model.decision_function(grid_input).reshape(xx.shape)
     else:
-        Z = model.predict(grid_original).reshape(xx.shape)
+        Z = model.predict(grid_input).reshape(xx.shape)
 
     plotting_runtime = round(time.perf_counter() - start_time, 4)
 
@@ -174,8 +196,11 @@ def plot_projected_decision_boundary(
 
     # 5. Export plot artifact
     if save:
-        root = _repo_root_from_utils()
-        plots_dir = os.path.join(root, "plots", "runs")
+        if output_dir:
+            plots_dir = output_dir
+        else:
+            root = _repo_root_from_utils()
+            plots_dir = os.path.join(root, "plots", "runs")
 
         os.makedirs(plots_dir, exist_ok=True)
         fname = filename if filename else _sanitize_filename(title)

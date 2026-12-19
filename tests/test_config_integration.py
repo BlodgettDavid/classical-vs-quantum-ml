@@ -4,10 +4,10 @@ import pytest
 from src.utils.config_loader import load_config
 
 TEMPLATE_PATHS = [
-    "templates/classical_svm_parity.yaml",
-    "templates/classical_svm_breastcancer.yaml",
-    "templates/quantum_svm_parity.yaml",
-    "templates/quantum_svm_breastcancer.yaml",
+    "config/templates/classical_svm_parity.yaml",
+    "config/templates/classical_svm_breastcancer.yaml",
+    "config/templates/quantum_svm_parity.yaml",
+    "config/templates/quantum_svm_breastcancer.yaml",
 ]
 
 
@@ -19,18 +19,20 @@ def test_template_loading(template_path):
 
 
 def test_template_interface():
-    cfg_cl_parity = load_config("templates/classical_svm_parity.yaml")
+    cfg_cl_parity = load_config("config/templates/classical_svm_parity.yaml")
     assert cfg_cl_parity["dataset_name"] == "parity4d_stressed"
     assert cfg_cl_parity["svm_params"]["kernel"] == "rbf"
 
-    cfg_cl_bc = load_config("templates/classical_svm_breastcancer.yaml")
+    cfg_cl_bc = load_config("config/templates/classical_svm_breastcancer.yaml")
     assert cfg_cl_bc["dataset_name"] == "breast_cancer"
+    assert cfg_cl_bc["scale_data"] is True
+    assert cfg_cl_bc["pca_components"] == [2]
     assert cfg_cl_bc["svm_params"]["kernel"] == "linear"
 
-    cfg_q_parity = load_config("templates/quantum_svm_parity.yaml")
+    cfg_q_parity = load_config("config/templates/quantum_svm_parity.yaml")
     assert cfg_q_parity["dataset_name"] == "parity4d_stressed"
     assert cfg_q_parity["quantum_params"]["feature_map"] == "ZZFeatureMap"
 
-    cfg_q_bc = load_config("templates/quantum_svm_breastcancer.yaml")
+    cfg_q_bc = load_config("config/templates/quantum_svm_breastcancer.yaml")
     assert cfg_q_bc["dataset_name"] == "breast_cancer"
     assert cfg_q_bc["quantum_params"]["feature_map"] == "PauliFeatureMap"

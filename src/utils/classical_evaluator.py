@@ -12,9 +12,21 @@ from sklearn.metrics import (
 )
 
 
-def evaluate_model(model, X_train, y_train, X_test, y_test, label="Model", quantum_instance=None, fit_func=None, predict_func=None):
+def evaluate_model(
+    model,
+    X_train,
+    y_train,
+    X_test,
+    y_test,
+    label="Model",
+    quantum_instance=None,
+    fit_func=None,
+    predict_func=None,
+    return_predictions=False,
+):
     print(f"\n--- {label} ---")
     process = psutil.Process()
+
 
     # Define default execution closures if custom kernel wrappers aren't provided
     if fit_func is None:
@@ -81,7 +93,7 @@ def evaluate_model(model, X_train, y_train, X_test, y_test, label="Model", quant
         backend = quantum_instance.backend
         backend_name = backend.name()
 
-    return {
+    results = {
         "model": label,
         "accuracy": round(acc, 4),
         "precision": round(prec, 4),
@@ -99,5 +111,9 @@ def evaluate_model(model, X_train, y_train, X_test, y_test, label="Model", quant
         "FP": int(fp),
         "TN": int(tn),
         "FN": int(fn),
-        "backend": backend_name
+        "backend": backend_name,
     }
+
+    if return_predictions:
+        return results, y_pred
+    return results
