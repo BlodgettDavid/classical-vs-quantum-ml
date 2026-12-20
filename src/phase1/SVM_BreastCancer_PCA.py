@@ -34,7 +34,7 @@ from utils.logger import log_results
 
 
 def evaluate_breast_cancer_experiment(
-    n_components: int = 2,
+    n_components: int = None,
     C_val: float = None,
     gamma_val=None,
     stage_label: str = None,
@@ -44,6 +44,18 @@ def evaluate_breast_cancer_experiment(
     # 1. Load and validate configuration from classical_svm_breastcancer.yaml
     raw_cfg = load_config("classical_svm_breastcancer.yaml")
     parsed_cfg = validate_classical_svm_config(raw_cfg)
+
+    if n_components is None:
+        pca_list = parsed_cfg.get("pca_components")
+        if not isinstance(pca_list, list) or len(pca_list) == 0:
+            raise ValueError("Config 'pca_components' must be a non-empty list.")
+        default_pca = pca_list[0]
+        if isinstance(default_pca, bool) or not isinstance(default_pca, int) or default_pca < 1:
+            raise ValueError("Config 'pca_components[0]' must be a positive integer.")
+        n_components = default_pca
+    else:
+        if isinstance(n_components, bool) or not isinstance(n_components, int) or n_components < 1:
+            raise ValueError("'n_components' must be a positive integer.")
 
     dataset = parsed_cfg["dataset_name"]
     data_dir = os.path.join(ROOT_DIR, "..", "..", "data")
@@ -249,8 +261,4 @@ def evaluate_breast_cancer_experiment(
 
 if __name__ == "__main__":
     print("\n--- Running Classical SVM Breast Cancer PCA Standalone ---")
-    raw_cfg = load_config("classical_svm_breastcancer.yaml")
-    parsed_cfg = validate_classical_svm_config(raw_cfg)
-    pca_list = parsed_cfg["pca_components"]
-    default_pca = pca_list[0]
-    evaluate_breast_cancer_experiment(n_components=default_pca)
+    evaluate_breast_cancer_experiment()
