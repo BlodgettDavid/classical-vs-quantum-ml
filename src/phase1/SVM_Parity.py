@@ -5,15 +5,7 @@ import os
 import sys
 import time
 from datetime import datetime, timezone
-import numpy as np
-from sklearn.metrics.pairwise import (
-    linear_kernel,
-    polynomial_kernel,
-    rbf_kernel,
-    sigmoid_kernel,
-)
 from sklearn.model_selection import train_test_split
-from sklearn.svm import SVC
 
 # Setup repository paths
 ROOT_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -21,14 +13,19 @@ SRC_PATH = os.path.join(ROOT_DIR, "..", "..", "src")
 if os.path.abspath(SRC_PATH) not in sys.path:
     sys.path.append(os.path.abspath(SRC_PATH))
 
-from src.utils.data_loader import load_dataset_by_key
 from utils.classical_evaluator import evaluate_model
+from utils.classical_pipeline import (
+    build_classical_metrics,
+    compute_gram_matrix,
+    create_svc,
+)
 from utils.classical_visualizer import (
     plot_confusion_matrix,
     plot_kernel_matrix,
     plot_projected_decision_boundary,
 )
 from utils.config_loader import load_config, validate_classical_svm_config
+from utils.data_loader import load_dataset_by_key
 from utils.logger import log_results
 
 
@@ -74,15 +71,13 @@ def evaluate_parity_experiment(
     )
 
     # 4. Instantiate and evaluate Classical SVM
-    svc_kwargs = {
-        "kernel": kernel,
-        "C": C,
-        "gamma": gamma,
-        "random_state": random_state,
-    }
-    if kernel == "poly":
-        svc_kwargs["degree"] = degree
-    model = SVC(**svc_kwargs)
+    model = create_svc(
+        kernel=kernel,
+        C=C,
+        gamma=gamma,
+        random_state=random_state,
+        degree=degree,
+    )
 
     eval_metrics, y_pred = evaluate_model(
         model,
@@ -119,41 +114,13 @@ def evaluate_parity_experiment(
         output_dir=output_dir,
     )
 
-    X_train_arr = np.asarray(X_train)
-    n_features = X_train_arr.shape[1]
-    if gamma == "scale":
-        train_var = float(X_train_arr.var())
-        if train_var == 0.0:
-            raise ValueError("Cannot compute gamma='scale' when X_train variance is zero.")
-        gamma_resolved = 1.0 / (n_features * train_var)
-    elif gamma == "auto":
-        gamma_resolved = 1.0 / n_features
-    elif isinstance(gamma, (int, float)) and not isinstance(gamma, bool):
-        gamma_resolved = float(gamma)
-    else:
-        raise ValueError(f"Unsupported gamma value '{gamma}' for Gram matrix calculation.")
-
-    if kernel == "linear":
-        gram_matrix = linear_kernel(X_train_arr, X_train_arr)
-    elif kernel == "poly":
-        gram_matrix = polynomial_kernel(
-            X_train_arr,
-            X_train_arr,
-            degree=degree,
-            gamma=gamma_resolved,
-            coef0=0,
-        )
-    elif kernel == "rbf":
-        gram_matrix = rbf_kernel(X_train_arr, X_train_arr, gamma=gamma_resolved)
-    elif kernel == "sigmoid":
-        gram_matrix = sigmoid_kernel(
-            X_train_arr,
-            X_train_arr,
-            gamma=gamma_resolved,
-            coef0=0,
-        )
-    else:
-        raise ValueError(f"Unsupported kernel '{kernel}' for Gram matrix calculation.")
+    gram_matrix = compute_gram_matrix(
+        X_train,
+        kernel=kernel,
+        gamma=gamma,
+        degree=degree,
+        coef0=0.0,
+    )
 
     kernel_filename = f"svm_{dataset}{label_suffix}_{kernel}_kernel_{run_timestamp}.png"
     plot_kernel_matrix(
@@ -179,46 +146,23 @@ def evaluate_parity_experiment(
     total_plotting_runtime = round(time.perf_counter() - plot_start_time, 4)
 
     # 6. Construct enriched metrics dictionary aligned with FIELDNAMES
-    train_acc = eval_metrics.get("train_accuracy", 0.0)
-    test_acc = eval_metrics.get("accuracy", 0.0)
-    metrics = {
-        "model": model_name,
-        "dataset": dataset,
-        "backend": "CPU_Classical",
-        "accuracy": round(test_acc, 4),
-        "precision": round(eval_metrics.get("precision", 0.0), 4),
-        "recall": round(eval_metrics.get("recall", 0.0), 4),
-        "f1_score": round(eval_metrics.get("f1_score", 0.0), 4),
-        "train_accuracy": round(train_acc, 4),
-        "generalization_gap": round(train_acc - test_acc, 4),
-        "training_runtime": round(eval_metrics.get("training_runtime", 0.0), 4),
-        "prediction_runtime": round(eval_metrics.get("prediction_runtime", 0.0), 4),
-        "plotting_runtime": total_plotting_runtime,
-        "feasibility": True,
-        "memory_MB": round(eval_metrics.get("memory_MB", 0.0), 2),
-        "cpu_percent": round(eval_metrics.get("cpu_percent", 0.0), 2),
-        "support_vectors": int(eval_metrics.get("support_vectors", 0)),
-        "TP": int(eval_metrics.get("TP", 0)),
-        "FP": int(eval_metrics.get("FP", 0)),
-        "TN": int(eval_metrics.get("TN", 0)),
-        "FN": int(eval_metrics.get("FN", 0)),
-        "kernel": kernel,
-        "C": C,
-        "gamma": str(gamma),
-        "degree": degree if kernel == "poly" else 0,
-        "split_ratio": split_ratio,
-        "random_state": random_state,
-        "scale_data": scale_data,
-        "pca_components": pca_components,
-        "n_train_samples": len(X_train),
-        "n_test_samples": len(X_test),
-        "num_qubits": 0,
-        "circuit_depth": 0,
-        "feature_map": "N/A",
-        "reps": 0,
-        "entanglement": "N/A",
-        "timestamp": run_timestamp,
-    }
+    metrics = build_classical_metrics(
+        eval_metrics,
+        model_name=model_name,
+        dataset=dataset,
+        kernel=kernel,
+        C=C,
+        gamma=gamma,
+        degree=degree,
+        split_ratio=split_ratio,
+        random_state=random_state,
+        scale_data=scale_data,
+        pca_components=pca_components,
+        n_train_samples=len(X_train),
+        n_test_samples=len(X_test),
+        plotting_runtime=total_plotting_runtime,
+        timestamp=run_timestamp,
+    )
 
     log_results(metrics)
 
