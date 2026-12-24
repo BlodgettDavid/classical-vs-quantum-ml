@@ -17,7 +17,9 @@ scale_data: true      # TRUE for continuous features: standardizes values prior 
 # -----------------------------------------------------------------------------
 # DIMENSIONALITY REDUCTION (PCA)
 # -----------------------------------------------------------------------------
-# Reduced to 2 components to keep quantum statevector simulation tractable.
+# Keep at [2] for standard CS 402 lab runs to balance simulation tractability,
+# num_qubits: 2 alignment, and 2D decision-boundary fidelity. Experimenting with
+# higher component counts (and updating num_qubits to match) is on your own time.
 pca_components: [2]
 
 # -----------------------------------------------------------------------------

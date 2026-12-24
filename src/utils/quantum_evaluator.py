@@ -1,5 +1,4 @@
 # src/utils/quantum_evaluator.py
-
 import time
 import psutil
 import tracemalloc
@@ -8,12 +7,20 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
     f1_score,
-    confusion_matrix
+    confusion_matrix,
 )
 
-
-def evaluate_quantum_model(qsvm, qkernel, X_train, y_train, X_test, y_test,
-                           label="QSVM_Model", feature_map=None, backend_name="statevector"):
+def evaluate_quantum_model(
+    qsvm,
+    qkernel,
+    X_train,
+    y_train,
+    X_test,
+    y_test,
+    label="QSVM_Model",
+    feature_map=None,
+    backend_name="statevector",
+):
     """
     Evaluates a Quantum SVM model, isolating training and prediction benchmarks.
     """
@@ -32,7 +39,9 @@ def evaluate_quantum_model(qsvm, qkernel, X_train, y_train, X_test, y_test,
     cpu_end_train = process.cpu_times()
     train_runtime = end_train - start_train
 
-    train_cpu_seconds = (cpu_end_train.user - cpu_start_train.user) + (cpu_end_train.system - cpu_start_train.system)
+    train_cpu_seconds = (cpu_end_train.user - cpu_start_train.user) + (
+        cpu_end_train.system - cpu_start_train.system
+    )
     _, train_peak_bytes = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
@@ -52,7 +61,7 @@ def evaluate_quantum_model(qsvm, qkernel, X_train, y_train, X_test, y_test,
     tracemalloc.stop()
 
     # Peak memory across phases in MB
-    peak_mem_mb = max(train_peak_bytes, pred_peak_bytes) / (1024 ** 2)
+    peak_mem_mb = max(train_peak_bytes, pred_peak_bytes) / (1024**2)
 
     # Classification Metrics
     acc = accuracy_score(y_test, y_pred)
@@ -73,8 +82,28 @@ def evaluate_quantum_model(qsvm, qkernel, X_train, y_train, X_test, y_test,
     model_size = len(getattr(qsvm, "support_", []))
 
     # Circuit Metadata
-    num_qubits = feature_map.num_qubits if feature_map else 0
-    circuit_depth = feature_map.decompose().depth() if feature_map else 0
+    num_qubits = 0
+    circuit_depth = 0
+    if feature_map is not None:
+        raw_qubits = getattr(feature_map, "num_qubits", 0)
+        try:
+            num_qubits = int(raw_qubits) if raw_qubits is not None else 0
+        except (TypeError, ValueError):
+            num_qubits = 0
+
+        try:
+            decompose_fn = getattr(feature_map, "decompose", None)
+            if callable(decompose_fn):
+                decomposed = decompose_fn()
+                depth_fn = getattr(decomposed, "depth", None)
+                if callable(depth_fn):
+                    circuit_depth = int(depth_fn())
+            else:
+                depth_fn = getattr(feature_map, "depth", None)
+                if callable(depth_fn):
+                    circuit_depth = int(depth_fn())
+        except Exception:
+            circuit_depth = 0
 
     return {
         "model": label,

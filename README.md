@@ -30,20 +30,34 @@ This pipeline evaluates three primary regimes of quantum vs. classical performan
     ├── requirements.txt
     ├── config/
     │   ├── classical_svm.yaml
-    │   └── quantum_svm.yaml
-    ├── templates/
-    │   ├── classical_svm_breastcancer.yaml
-    │   ├── classical_svm_parity.yaml
-    │   ├── quantum_svm_breastcancer.yaml
-    │   └── quantum_svm_parity.yaml
+    │   ├── quantum_svm.yaml
+    │   └── templates/
+    │       ├── classical_svm_ad_hoc.yaml
+    │       ├── classical_svm_breastcancer.yaml
+    │       ├── classical_svm_parity.yaml
+    │       ├── classical_svm_wine_top6.yaml
+    │       ├── quantum_svm_ad_hoc.yaml
+    │       ├── quantum_svm_breastcancer.yaml
+    │       ├── quantum_svm_parity.yaml
+    │       └── quantum_svm_wine_top6.yaml
     ├── data/
+    │   ├── ad_hoc.meta.json
+    │   ├── ad_hoc_test.csv
+    │   ├── ad_hoc_train.csv
     │   ├── breast_cancer.csv
+    │   ├── breast_cancer.meta.json
     │   ├── parity3d.csv
+    │   ├── parity3d.meta.json
     │   ├── parity4d.csv
+    │   ├── parity4d.meta.json
     │   ├── parity4d_stressed.csv
+    │   ├── parity4d_stressed.meta.json
     │   ├── parity6d.csv
+    │   ├── parity6d.meta.json
     │   ├── parity6d_stressed.csv
-    │   └── wine_top6.csv
+    │   ├── parity6d_stressed.meta.json
+    │   ├── wine_top6.csv
+    │   └── wine_top6.meta.json
     ├── plots/
     │   ├── global_reports/
     │   ├── runs/
@@ -58,9 +72,12 @@ This pipeline evaluates three primary regimes of quantum vs. classical performan
     │   ├── phase2/
     │   ├── phase3/
     │   └── utils/
+    │       └── quantum_pipeline.py
     └── tests/
         ├── test_config_integration.py
-        └── test_csv_headers.py
+        ├── test_csv_headers.py
+        ├── test_quantum_hardening.py
+        └── test_quantum_svc_wrapper.py
 
 ## Environment Setup & Execution
 
@@ -92,7 +109,7 @@ If the container is actively running via VS Code and you need to open a secondar
 ### Option B: Manual Local Setup (Python 3.11)
 If running locally without Docker, ensure Python 3.11 is installed to guarantee binary wheel compatibility with scipy, qiskit, and symengine:
 
-    git clone https://github.com/your-username/classical-vs-quantum-ml.git
+    git clone [https://github.com/your-username/classical-vs-quantum-ml.git](https://github.com/your-username/classical-vs-quantum-ml.git)
     cd classical-vs-quantum-ml
 
     # Create and activate virtual environment
@@ -107,6 +124,8 @@ If running locally without Docker, ensure Python 3.11 is installed to guarantee 
 ## Execution & Workflow Commands
 
 All scripts should be executed as modules from the root directory to preserve relative import paths.
+
+> **Output Routing:** Baseline single runs save plots under `plots/runs/`, while hyperparameter sweep runs save plots under `plots/sweeps/`.
 
 ### 1. Phase 1: Classical Single Runs
     python -m src.phase1.SVM_Parity
@@ -132,13 +151,15 @@ Generate cross-experiment visualizations and high-level benchmarking figures acr
 
 ## Schema Guardrails & Validation
 
-Run the `pytest` suite from the repository root (`/app`) using `python -m pytest` so `src.*` imports resolve cleanly:
+Run the `pytest` suite from the repository root (`/app`) using `python -m pytest` so `src.*` imports resolve cleanly (use `MPLBACKEND=Agg` in headless environments):
 
-    python -m pytest -v
+    MPLBACKEND=Agg python -m pytest -v
 
 The test suite currently covers:
 - `tests/test_config_integration.py`: Template loading and expected dataset, kernel, and feature-map configuration contracts.
-- `tests/test_csv_headers.py`: CSV output header alignment against `FIELDNAMES` in `src/utils/logger.py`.
+- `tests/test_csv_headers.py`: CSV output header alignment against `FIELDNAMES` in `src/utils/logger.py` and `SWEEP_FIELDNAMES` for `*_sweeps.csv`.
+- `tests/test_quantum_hardening.py`: Quantum pipeline hardening contracts, including `QuantumSVCWrapper` single-class bypass, strict 4D boundary projection (`None`), `resolve_quantum_runtime_config` validation/precedence and backend defaults, `resolve_quantum_run_context` baseline vs. sweep routing, `build_quantum_metrics` normalization and exact `FIELDNAMES` alignment, `load_quantum_dataset` fallback, `plot_qsvm_decision_boundary` `allow_fallback` behavior, and `evaluate_quantum_model` metadata/zero-division guards.
+- `tests/test_quantum_svc_wrapper.py`: Binary precomputed `SVC` grid predictions and single-class fallback behavior for `QuantumSVCWrapper`.
 
 ## Key Learning Outcomes
 

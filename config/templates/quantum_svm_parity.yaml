@@ -17,7 +17,9 @@ scale_data: false     # FALSE for parity: preserves exact discrete hypercube geo
 # -----------------------------------------------------------------------------
 # DIMENSIONALITY REDUCTION (PCA)
 # -----------------------------------------------------------------------------
-# PCA disabled ([0]) because discrete 4D parity vectors directly map to 4 qubits.
+# Do not edit for standard lab runs: keep [0] so training preserves natural
+# 4D hypercube dimensionality (num_qubits: 4). Experimenting with PCA on
+# parity4d_stressed is on your own learning time.
 pca_components: [0]
 
 # -----------------------------------------------------------------------------
@@ -27,7 +29,7 @@ quantum_params:
   backend: "CPU_Quantum_Simulator"  # Specifies local statevector CPU simulation backend.
 
   feature_map: "ZZFeatureMap"       # Quantum encoding circuit structure.
-                                    # ZZFeatureMap explicitly models second-order non-linear 
+                                    # ZZFeatureMap explicitly models second-order non-linear
                                     # parity interactions between qubit pairs.
 
   reps: 2                           # Circuit repetition depth (layers of entanglement gates).
