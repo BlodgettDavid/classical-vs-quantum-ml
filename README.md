@@ -126,28 +126,30 @@ If running locally without Docker, ensure Python 3.11 is installed to guarantee 
 All scripts should be executed as modules from the root directory to preserve relative import paths.
 
 > **Output Routing:** Baseline single runs save plots under `plots/runs/`, while hyperparameter sweep runs save plots under `plots/sweeps/`.
+>
+> **Headless Plotting:** The dev container typically runs non-interactively without opening windows, but prefixing commands with `MPLBACKEND=Agg` is good practice for CI, cron/batch jobs, or environments where Matplotlib might otherwise pick a GUI backend.
 
 ### 1. Phase 1: Classical Single Runs
-    python -m src.phase1.SVM_Parity
-    python -m src.phase1.SVM_BreastCancer_PCA
+    MPLBACKEND=Agg python -m src.phase1.SVM_Parity
+    MPLBACKEND=Agg python -m src.phase1.SVM_BreastCancer_PCA
 
 ### 2. Phase 2 & 3: Quantum Single Runs
-    python -m src.phase2.QSVM_Parity
-    python -m src.phase3.QSVM_BreastCancer_PCA
+    MPLBACKEND=Agg python -m src.phase2.QSVM_Parity
+    MPLBACKEND=Agg python -m src.phase3.QSVM_BreastCancer_PCA
 
 ### 3. Hyperparameter Sweeps
 Run multi-configuration grid searches across kernels, parameters, and feature maps:
 
-    python -m src.experiments.run_classical_parity_sweep
-    python -m src.experiments.run_classical_breast_cancer_pca_sweep
-    python -m src.experiments.run_quantum_parity_sweep
-    python -m src.experiments.run_quantum_breast_cancer_pca_sweep
+    MPLBACKEND=Agg python -m src.experiments.run_classical_parity_sweep
+    MPLBACKEND=Agg python -m src.experiments.run_classical_breast_cancer_pca_sweep
+    MPLBACKEND=Agg python -m src.experiments.run_quantum_parity_sweep
+    MPLBACKEND=Agg python -m src.experiments.run_quantum_breast_cancer_pca_sweep
 
 ### 4. Cross-Sweep & Global Aggregation Reports
 Generate cross-experiment visualizations and high-level benchmarking figures across all completed runs:
 
-    python -m src.analysis.generate_sweep_comparisons
-    python -m src.utils.global_reports_visualizer
+    MPLBACKEND=Agg python -m src.analysis.generate_sweep_comparisons
+    MPLBACKEND=Agg python -m src.utils.global_reports_visualizer
 
 ## Schema Guardrails & Validation
 
