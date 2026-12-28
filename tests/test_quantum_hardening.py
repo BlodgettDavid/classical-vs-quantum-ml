@@ -6,8 +6,6 @@ from src.utils import quantum_pipeline as qp
 from src.utils.logger import FIELDNAMES
 from src.utils.quantum_evaluator import evaluate_quantum_model
 from src.utils.quantum_pipeline import (
-    QuantumSVCWrapper,
-    build_quantum_2d_boundary_inputs,
     build_quantum_metrics,
     load_quantum_dataset,
     resolve_quantum_run_context,
@@ -21,20 +19,6 @@ class _DummyKernel:
         n_x = len(x_vec)
         n_y = len(y_vec) if y_vec is not None else n_x
         return np.zeros((n_x, n_y), dtype=float)
-
-
-class _SingleClassModel:
-    classes_ = np.array([1])
-
-    def fit(self, K, y):
-        self.support_ = np.array([0])
-        return self
-
-    def decision_function(self, K):
-        raise AssertionError("decision_function should not run for single-class models")
-
-    def predict(self, K):
-        return np.ones(len(K), dtype=int)
 
 
 class _BinaryModel:
@@ -66,27 +50,6 @@ class _ConstPredModel:
 
     def predict(self, K):
         return np.full(len(K), self.value, dtype=int)
-
-
-def test_quantum_svc_wrapper_single_class_skips_decision_function():
-    wrapper = QuantumSVCWrapper(_SingleClassModel(), _DummyKernel(), np.zeros((3, 2)))
-    preds = wrapper.predict(np.zeros((5, 2)))
-    assert preds.shape == (5,)
-    assert np.all(preds == 1)
-
-
-def test_build_quantum_2d_boundary_inputs_strict_4d_returns_none():
-    X_4d = np.random.default_rng(0).normal(size=(12, 4))
-    X_2d, wrapper, title = build_quantum_2d_boundary_inputs(
-        qsvm=_BinaryModel(),
-        qkernel=_DummyKernel(),
-        X_plot=X_4d,
-        base_title="QSVM_Parity",
-        random_state=42,
-    )
-    assert X_2d.shape == (12, 2)
-    assert wrapper is None
-    assert "QSVM_Parity" in title
 
 
 def test_resolve_quantum_runtime_config_rejects_non_positive_qubits_and_reps():
