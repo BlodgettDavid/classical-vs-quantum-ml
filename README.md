@@ -74,10 +74,16 @@ This pipeline evaluates three primary regimes of quantum vs. classical performan
     │   └── utils/
     │       └── quantum_pipeline.py
     └── tests/
+        ├── test_classical_hardening.py
+        ├── test_classical_svm_smoke.py
         ├── test_config_integration.py
         ├── test_csv_headers.py
         ├── test_quantum_hardening.py
-        └── test_quantum_svc_wrapper.py
+        ├── test_quantum_svc_wrapper.py
+        ├── test_quantum_svm_smoke.py
+        ├── test_quantum_sweeps_hardening.py
+        ├── test_quantum_sweeps_smoke.py
+        └── test_sweep_comparisons.py
 
 ## Environment Setup & Execution
 
@@ -146,10 +152,12 @@ Run multi-configuration grid searches across kernels, parameters, and feature ma
     MPLBACKEND=Agg python -m src.experiments.run_quantum_breast_cancer_pca_sweep
 
 ### 4. Cross-Sweep & Global Aggregation Reports
-Generate cross-experiment visualizations and high-level benchmarking figures across all completed runs:
+Generate cross-experiment visualizations and high-level benchmarking figures across all completed runs (run `generate_sweep_comparisons` after both classical and quantum sweeps have been generated for a dataset):
 
-    MPLBACKEND=Agg python -m src.analysis.generate_sweep_comparisons
-    MPLBACKEND=Agg python -m src.utils.global_reports_visualizer
+```bash
+MPLBACKEND=Agg python -m src.analysis.generate_sweep_comparisons
+MPLBACKEND=Agg python -m src.utils.global_reports_visualizer
+```
 
 ## Schema Guardrails & Validation
 
@@ -158,10 +166,16 @@ Run the `pytest` suite from the repository root (`/app`) using `python -m pytest
     MPLBACKEND=Agg python -m pytest -v
 
 The test suite currently covers:
+- `tests/test_classical_hardening.py`: Classical SVM helper guards, kernel/gamma resolution, config validation, path-traversal protection, data-loader checks, logger routing, and parity/breast-cancer evaluation contracts.
+- `tests/test_classical_svm_smoke.py`: End-to-end smoke checks for classical SVC kernels, gamma modes, parity/breast-cancer templates, and headless visualizer output.
 - `tests/test_config_integration.py`: Template loading and expected dataset, kernel, and feature-map configuration contracts.
 - `tests/test_csv_headers.py`: CSV output header alignment against `FIELDNAMES` in `src/utils/logger.py` and `SWEEP_FIELDNAMES` for `*_sweeps.csv`.
 - `tests/test_quantum_hardening.py`: Quantum pipeline hardening contracts, including `QuantumSVCWrapper` single-class bypass, strict 4D boundary projection (`None`), `resolve_quantum_runtime_config` validation/precedence and backend defaults, `resolve_quantum_run_context` baseline vs. sweep routing, `build_quantum_metrics` normalization and exact `FIELDNAMES` alignment, `load_quantum_dataset` fallback, `plot_qsvm_decision_boundary` `allow_fallback` behavior, and `evaluate_quantum_model` metadata/zero-division guards.
 - `tests/test_quantum_svc_wrapper.py`: Binary precomputed `SVC` grid predictions and single-class fallback behavior for `QuantumSVCWrapper`.
+- `tests/test_quantum_svm_smoke.py`: Smoke tests for quantum parity fallback, feature maps, metric building, and logging.
+- `tests/test_quantum_sweeps_hardening.py`: Hardening checks for sweep timestamp formatting, metric/PCA normalization, deduplicated CSV appending, and fallback output routing.
+- `tests/test_quantum_sweeps_smoke.py`: Smoke tests for quantum parity/breast-cancer sweeps and headless sweep visualization.
+- `tests/test_sweep_comparisons.py`: Cross-sweep comparison contracts, including baseline pairing, single-sided and missing-dataset skips, invalid/all-NaN CSV guards, outer-join natural stage sorting, and interactive/non-interactive run selection.
 
 ## Key Learning Outcomes
 
