@@ -10,7 +10,7 @@ import os
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
-from qiskit.circuit.library import PauliFeatureMap, ZZFeatureMap
+from qiskit.circuit.library import pauli_feature_map, zz_feature_map
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit_aer import AerSimulator
 from qiskit_aer.primitives import SamplerV2 as AerSamplerV2
@@ -127,9 +127,13 @@ def build_feature_map(fm_config: Dict[str, Any], num_qubits: int):
     entanglement = fm_config.get("entanglement", "full")
 
     if name == "ZZFeatureMap":
-        return ZZFeatureMap(feature_dimension=num_qubits, reps=reps, entanglement=entanglement)
+        return zz_feature_map(
+            feature_dimension=num_qubits,
+            reps=reps,
+            entanglement=entanglement,
+        )
     if name == "PauliFeatureMap":
-        return PauliFeatureMap(
+        return pauli_feature_map(
             feature_dimension=num_qubits,
             reps=reps,
             entanglement=entanglement,
@@ -274,7 +278,6 @@ class QuantumSVCWrapper:
         K_grid = self.kernel.evaluate(x_vec=X_grid_eval, y_vec=X_train_eval)
         return self.model.decision_function(K_grid)
 
-  
     def predict(self, X_grid: np.ndarray) -> np.ndarray:
         grid = np.asarray(X_grid)
         classes = getattr(self.model, "classes_", None)
@@ -318,7 +321,6 @@ def build_quantum_2d_boundary_inputs(
         pre_pca_components=pre_pca_components,
     )
     return X_2d, wrapper, title
-
 
 
 def load_quantum_config(config_name: str, required_keys: Tuple[str, ...]) -> Dict[str, Any]:
