@@ -1,0 +1,24 @@
+# Default all text files to LF to avoid cross-platform CRLF/LF churn
+* text=auto eol=lf
+
+# Source, config, docs, and tests
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.toml text eol=lf
+*.sh text eol=lf
+
+# Explicit Windows scripts (if ever added)
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.pyc binary
