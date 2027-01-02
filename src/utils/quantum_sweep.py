@@ -64,7 +64,6 @@ def append_sweep_csvs(rows: Sequence[dict], csv_paths: Iterable[str]) -> pd.Data
             df_sweep.to_csv(path, index=False)
     return df_sweep
 
-
 def execute_quantum_sweep(
     *,
     root_dir: str,
@@ -74,7 +73,9 @@ def execute_quantum_sweep(
     stages: Sequence[dict],
     dataset_csv_name: str,
     run_stage: Callable[[dict, str, str], tuple[dict, int | None]],
+    metadata_csv_name: str | None = None,
 ) -> str:
+
     timestamp = create_sweep_timestamp()
     sweep_output_dir = os.path.join(
         root_dir, "plots", "sweeps", "quantum", family_name, timestamp
@@ -111,6 +112,9 @@ def execute_quantum_sweep(
     results_dir = os.path.join(root_dir, "results")
     master_path = os.path.join(results_dir, "results_quantum_sweeps.csv")
     dataset_path = os.path.join(results_dir, dataset_csv_name)
+    metadata_csv_path = (
+        os.path.join(results_dir, metadata_csv_name) if metadata_csv_name else None
+    )
     append_sweep_csvs(results_summary, [master_path, dataset_path])
 
     print("\n======================================================================")
@@ -122,5 +126,6 @@ def execute_quantum_sweep(
         output_dir=sweep_output_dir,
         family_name=family_name,
         timestamp_filter=timestamp,
+        metadata_csv_path=metadata_csv_path,
     )
     return timestamp
