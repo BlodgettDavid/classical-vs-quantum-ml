@@ -30,7 +30,7 @@ def _run_stage(step: dict, timestamp: str, output_dir: str) -> tuple[dict, int |
 
 def run_quantum_breast_cancer_sweep() -> str:
     cfg = load_config("quantum_svm_breastcancer.yaml")
-    _ = cfg.get("dataset_name", cfg.get("dataset", "breast_cancer")) 
+    _ = cfg.get("dataset_name", cfg.get("dataset", "breast_cancer"))
 
     return execute_quantum_sweep(
         root_dir=ROOT_DIR,
@@ -40,6 +40,7 @@ def run_quantum_breast_cancer_sweep() -> str:
         stages=DEFAULT_QUANTUM_BREAST_CANCER_PCA_STAGES,
         dataset_csv_name="results_quantum_breast_cancer_sweeps.csv",
         run_stage=_run_stage,
+        metadata_csv_name="results_breast_cancer.csv",
     )
 
 

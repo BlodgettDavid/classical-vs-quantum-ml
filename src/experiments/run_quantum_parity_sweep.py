@@ -36,6 +36,7 @@ def run_quantum_sweep() -> str:
         stages=DEFAULT_QUANTUM_PARITY_STAGES,
         dataset_csv_name="results_quantum_parity_sweeps.csv",
         run_stage=_run_stage,
+        metadata_csv_name="results_parity.csv",
     )
 
 
