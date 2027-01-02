@@ -22,6 +22,7 @@ This pipeline evaluates three primary regimes of quantum vs. classical performan
     classical-vs-quantum-ml/
     ├── .devcontainer/
     ├── .dockerignore
+    ├── .gitattributes
     ├── .gitignore
     ├── Dockerfile
     ├── docker-compose.yml
@@ -89,6 +90,9 @@ This pipeline evaluates three primary regimes of quantum vs. classical performan
 
 To ensure complete environment parity and eliminate local dependency drift across Windows and Mac operating systems, this project utilizes **VS Code Dev Containers** powered by Docker.
 
+### Line Endings & Git Hygiene
+Text files are standardized to `LF` via `.gitattributes` (`* text=auto eol=lf`, with explicit `crlf` overrides for `.ps1`/`.bat` and `binary` for assets). If you work on Windows with Docker Desktop host mounts, unset any repo-local `core.autocrlf` override (`git config --local --unset core.autocrlf`) and verify attributes with `git check-attr` rather than relying on mount display output.
+
 ### Option A: Recommended (VS Code Dev Containers)
 > **Disk Space Heads-Up:** Ensure you have at least ~5 GB of free disk space on your host drive before running a cold container build, as temporary image layers can temporarily spike disk usage prior to cleanup.
 
@@ -102,7 +106,7 @@ To ensure complete environment parity and eliminate local dependency drift acros
 Because VS Code occasionally restores your previous window session on launch, you might find VS Code trying to reconnect to this container even when working on unrelated folders. To exit and work locally:
 1. Click the blue remote badge in the bottom-left corner of the window (`Dev Container: classical vs. quantum ml`).
 2. Select **Reopen Folder Locally** (or **Close Remote Connection**).
-3. Open any other local folder via `File > Open Folder`. 
+3. Open any other local folder via `File > Open Folder`.
 *(Tip: You can also permanently stop VS Code from auto-rebooting last remote sessions by searching for `window.restoreWindows` in your settings and setting it to `none`).*
 
 ### External Terminal Attachment (Optional)
@@ -115,7 +119,7 @@ If the container is actively running via VS Code and you need to open a secondar
 ### Option B: Manual Local Setup (Python 3.11)
 If running locally without Docker, ensure Python 3.11 is installed to guarantee binary wheel compatibility with scipy, qiskit, and symengine:
 
-    git clone [https://github.com/your-username/classical-vs-quantum-ml.git](https://github.com/your-username/classical-vs-quantum-ml.git)
+    git clone https://github.com/BlodgettDavid/classical-vs-quantum-ml.git
     cd classical-vs-quantum-ml
 
     # Create and activate virtual environment
